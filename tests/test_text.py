@@ -65,6 +65,7 @@ MULTI = {
     "Bengali": ("নমস্কার", "namaskaara"),
     "Gujarati": ("નમસ્તે", "namastee"),
     "Gurmukhi": ("ਸਤ", "sata"),
+    "Odia": ("ନମସ୍କାର", "namaskaara"),
 }
 
 
@@ -105,3 +106,14 @@ def test_kannada_unchanged_by_script_mapping():
 
 def test_unsupported_script_gives_empty_not_garbage():
     assert translit("سلام") == "" and syllables("سلام") == 0
+
+
+@pytest.mark.parametrize("word, roman", [
+    ("ଯାତ୍ରା", "jaatraa"), ("ଯଦି", "jadi"),                   # Odia ଯ is said "ja"
+    ("ସମୟ", "samaya"), ("ପ୍ରିୟ", "priya"),                    # ୟ has no Kannada twin
+    ("ଭୁବନେଶ୍ୱର", "bhubaneeshvara"),                          # ୱ has no Kannada twin
+    ("ସତ୍ୟ", "satya"), ("ସତ୍ଯ", "satya"),                      # ya-phala, with either letter
+    ("ଓଡ଼ିଆ", "oodiaa"),                                       # precomposed nukta letter; ଓ maps to ಓ
+])
+def test_odia_letters(word, roman):
+    assert translit(word) == roman

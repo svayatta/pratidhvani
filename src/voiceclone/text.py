@@ -7,8 +7,9 @@ virama or vowel sign follows, and outputs only a-z for the MMS CTC vocabulary.
 Other Brahmic scripts are handled by mapping them into the Kannada block
 first: Unicode lays out Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil,
 Telugu, Kannada and Malayalam in parallel 128-codepoint blocks, so the same
-offset is the same letter or sign. Scripts outside these blocks (for example
-Urdu) transliterate to an empty string.
+offset is the same letter or sign. Odia ୟ (ya) and ୱ (wa) have no Kannada twin
+and Odia ଯ is pronounced "ja", so those are mapped explicitly. Scripts outside
+these blocks (for example Urdu) transliterate to an empty string.
 """
 import re
 import unicodedata
@@ -32,7 +33,11 @@ NUKTA_OFFSET = 0x3C
 EXCEPTIONS = {"\u090D": "ಎ", "\u0911": "ಒ", "\u0945": "ೆ", "\u0949": "ೊ",
               "\u0BA9": "ನ", "\u0D29": "ನ", "\u0BB4": "ೞ", "\u0D34": "ೞ",
               "\u0D7A": "ಣ್", "\u0D7B": "ನ್", "\u0D7C": "ರ್", "\u0D7D": "ಲ್", "\u0D7E": "ಳ್", "\u0D7F": "ಕ್",
-              "\u09CE": "ತ್"}
+              "\u09CE": "ತ್",
+              "\u0B5F": "ಯ", "\u0B71": "ವ"}
+# Odia letters that share an offset with Kannada but are read differently: ଯ is said "ja",
+# except after a virama, where it is the ya-phala of words like ସତ୍ଯ.
+ODIA_YA = "\u0B2F"
 
 
 def _decompose_nukta(ch: str) -> str:
@@ -53,6 +58,8 @@ def to_kannada_script(text: str) -> str:
     """Re-encode any parallel-block Brahmic script as Kannada; other characters unchanged."""
     out = []
     for ch in "".join(_decompose_nukta(c) for c in text):
+        if ch == ODIA_YA:
+            out.append("ಯ" if out and out[-1] == VIRAMA else "ಜ"); continue
         if ch in EXCEPTIONS:
             out.append(EXCEPTIONS[ch]); continue
         c = ord(ch)
