@@ -54,3 +54,31 @@ def test_page_is_blind_self_contained_and_scorable(tmp_path):
     assert res["questions"]["voice"]["b_win_rate"] == 1.0
     assert res["questions"]["voice"]["verdict"] == "B preferred"
     assert res["listeners"][0]["picked_real"]["voice"] == "3/3"
+
+
+def _page_text(tmp_path, **kw):
+    """The page's HTML with the embedded audio removed, so only its wording is left."""
+    real = tmp_path / "real"; real.mkdir()
+    sf.write(real / "r0.wav", np.zeros(800, np.float32), 16000)
+    sentences = [f"ವಾಕ್ಯ {i}" for i in range(2)]
+    a, b = bench_run(tmp_path / "run_a", sentences, real), bench_run(tmp_path / "run_b", sentences, real)
+    page, _ = write_listening_page(a, b, tmp_path / "listen.html", log=lambda *x: None, **kw)
+    return re.sub(r"data:audio/wav;base64,[A-Za-z0-9+/=]*", "", page.read_text(encoding="utf-8"))
+
+
+def test_default_page_names_no_speaker_or_dialect(tmp_path):
+    # a test for a woman, or for Hindi or Tamil, must not ask about a man speaking northern Kannada
+    html = _page_text(tmp_path)
+    assert not re.search(r"\bhim\b", html, re.I)
+    assert "northern Kannada" not in html
+    assert "this speaker" in html
+    assert '"voice"' in html and '"natural"' in html    # the answer keys compare --answers scores
+
+
+def test_kannada_question_set_keeps_the_kannada_wording(tmp_path):
+    html = _page_text(tmp_path, questions="kn")
+    for text in ("Which recording sounds more like him?", "Which sounds more like him?",
+                 "Which sounds like natural northern Kannada?",
+                 "ಯಾವುದು ಅವರ ಧ್ವನಿಯಂತೆ ಹೆಚ್ಚು ಕೇಳಿಸುತ್ತದೆ?",
+                 "ಯಾವುದು ಸಹಜ ಉತ್ತರ ಕರ್ನಾಟಕದ ಕನ್ನಡದಂತೆ ಕೇಳಿಸುತ್ತದೆ?"):
+        assert text in html
