@@ -324,7 +324,8 @@ def cmd_listen_page(a):
         every = ANCHOR_EVERY if a.check_every is None else a.check_every
         write_rating_page(a.run_a, a.run_b, a.out, a.max_sentences, every, a.seed, log=_log)
         return
-    write_listening_page(a.run_a, a.run_b, a.out, 6 if a.check_every is None else a.check_every, a.seed, log=_log)
+    write_listening_page(a.run_a, a.run_b, a.out, 6 if a.check_every is None else a.check_every, a.seed, log=_log,
+                         questions=a.questions)
 
 
 def cmd_closeness(a):
@@ -605,6 +606,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--n-boot", type=int, default=10000)
     p.add_argument("--report", default=None, help="also write the comparison as JSON")
 
+    from voiceclone.listen import QUESTION_SETS
+
     p = add("listen-page", cmd_listen_page, "Blind A/B listening page for two benchmark runs")
     p.add_argument("run_a"); p.add_argument("run_b")
     p.add_argument("--out", required=True, help="HTML file; its .key.json is written next to it")
@@ -614,6 +617,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--rate", action="store_true",
                    help="rating mode: rate each take 1-5 against a real recording, with hidden real-vs-real anchors")
     p.add_argument("--max-sentences", type=int, default=8, help="rating mode: sentences per run (one take each)")
+    p.add_argument("--questions", default="default", choices=sorted(QUESTION_SETS),
+                   help="A/B mode: question wording; default names no speaker or dialect, "
+                        "kn asks about him and northern Kannada, in English and Kannada")
 
     p = add("listening-status", cmd_listening_status, "Score /listening answer codes for a pull request's status")
     p.add_argument("--key", required=True, help="the rating page's .key.json")

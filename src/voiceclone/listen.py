@@ -4,18 +4,40 @@ The page is one self-contained HTML file (audio embedded) that can be sent to
 a listener. Each trial plays the two runs' takes of the same sentence and
 seed as "1" and "2" in random order; every few trials a hidden check pairs a
 real held-out recording with a clone take. The listener answers two
-questions and downloads the answers as JSON. Which side was which run lives
+questions and downloads the answers as JSON. The questions name no speaker or
+dialect unless a question set asks for one (QUESTION_SETS, `--questions`). Which side was which run lives
 only in the separate .key.json, which stays with you; `voiceclone compare
 --key KEY --answers ANSWERS` turns the answers into win rates.
 """
 import base64
 import hashlib
+import html
 import json
 import random
 from pathlib import Path
 
 from voiceclone.compare import load_run
 from voiceclone.jsonl import write_json
+
+
+# Page title and the two questions, each as (answer key, English, optional
+# second-language line). The answer keys are what `compare --answers` scores.
+QUESTION_SETS = {
+    "default": {
+        "title": "Which recording sounds more like this speaker?",
+        "questions": [
+            ["voice", "Which sounds more like this speaker?", ""],
+            ["natural", "Which sounds more natural?", ""],
+        ],
+    },
+    "kn": {
+        "title": "Which recording sounds more like him?",
+        "questions": [
+            ["voice", "Which sounds more like him?", "ಯಾವುದು ಅವರ ಧ್ವನಿಯಂತೆ ಹೆಚ್ಚು ಕೇಳಿಸುತ್ತದೆ?"],
+            ["natural", "Which sounds like natural northern Kannada?", "ಯಾವುದು ಸಹಜ ಉತ್ತರ ಕರ್ನಾಟಕದ ಕನ್ನಡದಂತೆ ಕೇಳಿಸುತ್ತದೆ?"],
+        ],
+    },
+}
 
 
 def build_trials(a: dict, b: dict, check_every: int = 6, seed: int = 0) -> list[dict]:
@@ -51,14 +73,21 @@ def _data_uri(path) -> str:
     return "data:audio/wav;base64," + base64.b64encode(Path(path).read_bytes()).decode()
 
 
-def write_listening_page(run_a, run_b, out_html, check_every: int = 6, seed: int = 0, log=print):
-    """Writes out_html and out_html's .key.json; returns both paths."""
+def write_listening_page(run_a, run_b, out_html, check_every: int = 6, seed: int = 0, log=print,
+                         questions: str = "default"):
+    """Writes out_html and out_html's .key.json; returns both paths.
+    `questions` picks the wording from QUESTION_SETS."""
+    if questions not in QUESTION_SETS:
+        raise ValueError(f"unknown question set {questions!r}; choose from {', '.join(QUESTION_SETS)}")
+    qs = QUESTION_SETS[questions]
     a, b = load_run(run_a), load_run(run_b)
     trials = build_trials(a, b, check_every, seed)
     page_id = hashlib.sha256(json.dumps([a["spec_hash"], str(run_a), str(run_b), seed]).encode()).hexdigest()[:12]
     out = Path(out_html); out.parent.mkdir(parents=True, exist_ok=True)
     page = [{"id": t["id"], "audio": [_data_uri(t["path1"]), _data_uri(t["path2"])]} for t in trials]
     out.write_text(PAGE.replace("__PAGE_ID__", page_id)
+                   .replace("__TITLE__", html.escape(qs["title"]))
+                   .replace("__QUESTIONS__", json.dumps(qs["questions"], ensure_ascii=False).replace("</", "<\\/"))
                    .replace("__TRIALS__", json.dumps(page).replace("</", "<\\/")), encoding="utf-8")
     key = out.with_suffix(".key.json")
     write_json(key, {"page_id": page_id, "run_a": str(run_a), "run_b": str(run_b), "spec_hash": a["spec_hash"],
@@ -99,7 +128,7 @@ button { background: var(--accent); color: var(--bg); border: 0; border-radius: 
 input[type=text] { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); }
 </style></head>
 <body><main>
-<h1>Which recording sounds more like him?</h1>
+<h1>__TITLE__</h1>
 <p class="muted">Each item has two recordings, 1 and 2. Listen to both, then answer both questions.
 The order is random. If you really cannot tell, choose "can't tell". When done, press
 <b>Download answers</b> and send the file back.</p>
@@ -110,10 +139,7 @@ The order is random. If you really cannot tell, choose "can't tell". When done, 
 <script>
 const PAGE_ID = "__PAGE_ID__";
 const TRIALS = __TRIALS__;
-const QUESTIONS = [
-  ["voice", "Which sounds more like him?", "ಯಾವುದು ಅವರ ಧ್ವನಿಯಂತೆ ಹೆಚ್ಚು ಕೇಳಿಸುತ್ತದೆ?"],
-  ["natural", "Which sounds like natural northern Kannada?", "ಯಾವುದು ಸಹಜ ಉತ್ತರ ಕರ್ನಾಟಕದ ಕನ್ನಡದಂತೆ ಕೇಳಿಸುತ್ತದೆ?"],
-];
+const QUESTIONS = __QUESTIONS__;
 const STORE = "listen-" + PAGE_ID;
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (e) {}
@@ -126,7 +152,7 @@ TRIALS.forEach((t, i) => {
   t.audio.forEach((src, j) => { h += `<div><b>${j + 1}</b><audio controls preload="none" src="${src}"></audio></div>`; });
   h += "</div>";
   QUESTIONS.forEach(([q, en, kn]) => {
-    h += `<fieldset><legend>${en}<span>${kn}</span></legend>`;
+    h += `<fieldset><legend>${en}${kn ? `<span>${kn}</span>` : ""}</legend>`;
     [["1", "1"], ["2", "2"], ["same", "can't tell"]].forEach(([v, lab]) => {
       const c = (answers[t.id] || {})[q] === v ? " checked" : "";
       h += `<label><input type="radio" name="${t.id}-${q}" value="${v}"${c}> ${lab}</label>`;

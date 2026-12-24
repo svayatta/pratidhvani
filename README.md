@@ -545,10 +545,12 @@ voiceclone listen-page outputs/bench/lora outputs/bench/v2_150 --out outputs/ben
 This writes one self-contained HTML file (the audio is embedded, roughly 10
 to 20 MB for 18 takes per run) and `listen.key.json`. Send only the HTML. For each
 sentence and seed it plays the two runs' takes as 1 and 2 in random order and
-asks which sounds more like him and which sounds like natural northern
-Kannada; about one trial in six is a hidden check that pairs a real held-out
-recording with a clone. The listener downloads their answers as JSON. Keep
-the key file to yourself, and score the answers with:
+asks which sounds more like the speaker and which sounds more natural; about
+one trial in six is a hidden check that pairs a real held-out recording with a
+clone. The questions name no speaker or dialect by default. Add
+`--questions kn` to ask, in English and Kannada, which sounds more like him
+and which sounds like natural northern Kannada. The listener downloads their
+answers as JSON. Keep the key file to yourself, and score the answers with:
 
 ```bash
 voiceclone compare outputs/bench/lora outputs/bench/v2_150 \
