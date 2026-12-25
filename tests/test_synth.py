@@ -9,6 +9,7 @@ import pytest
 
 from voiceclone.audio import TTS_SR
 from voiceclone.svara.synth import GenParams, fits_one_take, split_long_lines, synthesize_to_dir
+from voiceclone.svara.tokens import token_budget
 from voiceclone.text import split_sentences, syllables
 
 SHORT = GenParams(max_sec=8.0)   # with min_sps 2: a take holds up to 13 syllables
@@ -49,6 +50,16 @@ def test_paragraph_over_the_cap_becomes_one_take_per_sentence_each_under_it():
 def test_line_that_fits_stays_one_take_even_with_several_sentences():
     line = "ನಮಸ್ಕಾರ ರೀ ಎಲ್ಲಾರೂ. ಹೇಗಿದ್ದೀರಿ?"   # 12 syllables
     assert split_long_lines([line, "ಬನ್ನಿ"], SHORT) == [line, "ಬನ್ನಿ"]
+
+
+def test_line_that_needs_exactly_the_cap_is_one_take():
+    line = "ನಮಸ್ಕಾರ. ರೀ ಎಲ್ಲಾರೂ."   # 8 syllables: 8 / min_sps 2 + 1.5 = 5.5 s
+    at_cap, under_cap = GenParams(max_sec=5.5), GenParams(max_sec=5.4)
+    assert fits_one_take(line, at_cap) and not fits_one_take(line, under_cap)
+    assert split_long_lines([line], at_cap) == [line]
+    assert split_long_lines([line], under_cap) == ["ನಮಸ್ಕಾರ.", "ರೀ ಎಲ್ಲಾರೂ."]
+    # At the cap the take gets all the tokens it needs, the same as with no cap, so it is not cut
+    assert token_budget(syllables(line), 5.5, 2.0, 6.0) == token_budget(syllables(line), 60.0, 2.0, 6.0)
 
 
 def test_default_cap_splits_a_long_paragraph():
