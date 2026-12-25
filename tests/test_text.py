@@ -94,6 +94,9 @@ def test_nukta_letters_and_candra_vowels():
     ("കൽ", "kal"), ("മഴ", "mala"), ("অকস্মাৎ", "akasmaat"),     # Malayalam ഴ, Bengali khanda ta
     ("ਪੰਜਾਬ", "pamjaaba"), ("ਸਿੰਘ", "simgha"),                  # Gurmukhi tippi, like anusvara
     ("ਪੱਕਾ", "pakkaa"), ("ਸੱਚ", "sachcha"),                     # Gurmukhi addak doubles the next consonant
+    ("ਅੱਖ", "akkha"), ("ਦੁੱਧ", "duddha"), ("ਹੱਥ", "hattha"),      # ...and before an aspirated stop,
+    ("ਪੱਥਰ", "patthara"), ("ਮੱਛੀ", "machchhii"), ("ਬੁੱਢਾ", "buddhaa"),  # its plain stop
+    ("ਪੱਖ਼ਾ", "pakhkhaa"),                                        # ਖ਼ is the fricative x, doubled whole
     ("ৰাম", "raama"), ("ৱাৰ", "vaara"),                         # Assamese ra and wa
     ("ୱା", "vaa"),                                              # Odia wa
 ])

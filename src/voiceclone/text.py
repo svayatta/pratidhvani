@@ -35,8 +35,21 @@ EXCEPTIONS = {"\u090D": "ಎ", "\u0911": "ಒ", "\u0945": "ೆ", "\u0949": "ೊ"
               "\u0D7A": "ಣ್", "\u0D7B": "ನ್", "\u0D7C": "ರ್", "\u0D7D": "ಲ್", "\u0D7E": "ಳ್", "\u0D7F": "ಕ್",
               "\u09CE": "ತ್", "\u0A70": "ಂ", "\u09F0": "ರ", "\u09F1": "ವ", "\u0B71": "ವ"}
 # Gurmukhi addak doubles the consonant after it (ਪੱਕਾ is pakkaa): spell it as that
-# consonant + virama, so it lands on a Kannada conjunct
+# consonant + virama, so it lands on a Kannada conjunct. Before an aspirated stop
+# it doubles the plain stop (ਦੁੱਧ is duddha, not dudhdha)
 ADDAK = re.compile("\u0A71([\u0A15-\u0A39]\u0A3C?)")
+# Aspirated stop -> its plain stop: ਖ ਘ ਛ ਝ ਠ ਢ ਥ ਧ ਫ ਭ -> ਕ ਗ ਚ ਜ ਟ ਡ ਤ ਦ ਪ ਬ
+UNASPIRATED = {"\u0A16": "\u0A15", "\u0A18": "\u0A17", "\u0A1B": "\u0A1A", "\u0A1D": "\u0A1C",
+               "\u0A20": "\u0A1F", "\u0A22": "\u0A21", "\u0A25": "\u0A24", "\u0A27": "\u0A26",
+               "\u0A2B": "\u0A2A", "\u0A2D": "\u0A2C"}
+
+
+def _geminate(m: re.Match) -> str:
+    """The addak's consonant twice, the first with a virama; a nukta letter (ਖ਼ x, ਫ਼ f) is a
+    fricative, not an aspirated stop, so it is doubled whole."""
+    consonant = m.group(1)
+    first = consonant if len(consonant) > 1 else UNASPIRATED.get(consonant, consonant)
+    return first + "\u0A4D" + consonant
 
 
 def _decompose_nukta(ch: str) -> str:
@@ -56,7 +69,7 @@ def _decompose_nukta(ch: str) -> str:
 def to_kannada_script(text: str) -> str:
     """Re-encode any parallel-block Brahmic script as Kannada; other characters unchanged."""
     out = []
-    text = ADDAK.sub("\\1\u0A4D\\1", "".join(_decompose_nukta(c) for c in text))
+    text = ADDAK.sub(_geminate, "".join(_decompose_nukta(c) for c in text))
     for ch in text:
         if ch in EXCEPTIONS:
             out.append(EXCEPTIONS[ch]); continue
