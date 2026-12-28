@@ -2,10 +2,12 @@ import json
 import re
 
 import numpy as np
+import pytest
 import soundfile as sf
 
-from voiceclone.compare import listening_results
-from voiceclone.listen import write_listening_page
+from voiceclone import cli
+from voiceclone.compare import QUESTION_TEXT, format_report, listening_results
+from voiceclone.listen import QUESTION_SETS, write_listening_page
 
 
 def bench_run(path, sentences, real_dir):
@@ -82,3 +84,52 @@ def test_kannada_question_set_keeps_the_kannada_wording(tmp_path):
                  "ಯಾವುದು ಅವರ ಧ್ವನಿಯಂತೆ ಹೆಚ್ಚು ಕೇಳಿಸುತ್ತದೆ?",
                  "ಯಾವುದು ಸಹಜ ಉತ್ತರ ಕರ್ನಾಟಕದ ಕನ್ನಡದಂತೆ ಕೇಳಿಸುತ್ತದೆ?"):
         assert text in html
+
+
+def _keys_per_set(tmp_path):
+    """Both runs, and the key of a page built from them with each question set."""
+    real = tmp_path / "real"; real.mkdir()
+    a, b = (bench_run(tmp_path / f"run_{x}", ["ವಾಕ್ಯ"], real) for x in "ab")
+    keys = {}
+    for q in QUESTION_SETS:
+        _, key_path = write_listening_page(a, b, tmp_path / f"{q}.html", log=lambda *x: None, questions=q)
+        keys[q] = json.loads(key_path.read_text(encoding="utf-8"))
+    return a, b, keys
+
+
+def _report(key, a, b):
+    ans = {"page_id": key["page_id"], "answers": [{"trial": t, "voice": "1", "natural": "1"} for t in key["trials"]]}
+    return format_report({"run": "a"}, {"run": "b"}, {}, listening_results(key, [ans], a, b))
+
+
+def test_report_names_the_questions_the_page_asked(tmp_path):
+    a, b, keys = _keys_per_set(tmp_path)
+    default = _report(keys["default"], a, b)
+    assert "listening, sounds more like this speaker:" in default
+    assert "listening, sounds more natural:" in default
+    assert not re.search(r"\bhim\b", default) and "Kannada" not in default
+
+    kn = _report(keys["kn"], a, b)
+    assert "listening, sounds more like him:" in kn and "listening, natural northern Kannada:" in kn
+
+    # a key from before question sets were recorded belongs to a page with the kn wording
+    old = {k: v for k, v in keys["kn"].items() if k != "questions"}
+    assert _report(old, a, b) == kn
+
+
+def test_answers_to_different_question_sets_are_not_pooled(tmp_path):
+    a, b, keys = _keys_per_set(tmp_path)
+    assert keys["default"]["page_id"] != keys["kn"]["page_id"]
+    with pytest.raises(ValueError, match="page"):
+        listening_results(keys["default"], [{"page_id": keys["kn"]["page_id"], "answers": []}], a, b)
+
+
+def test_every_question_set_has_report_wording():
+    assert {s: {q[0] for q in v["questions"]} for s, v in QUESTION_SETS.items()} == \
+           {s: set(v) for s, v in QUESTION_TEXT.items()}
+
+
+def test_questions_with_rate_is_an_error(monkeypatch):
+    monkeypatch.setattr("sys.argv", ["voiceclone", "listen-page", "a", "b", "--out", "x.html", "--rate", "--questions", "kn"])
+    with pytest.raises(SystemExit, match="--questions"):
+        cli.main()

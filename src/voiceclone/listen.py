@@ -82,7 +82,10 @@ def write_listening_page(run_a, run_b, out_html, check_every: int = 6, seed: int
     qs = QUESTION_SETS[questions]
     a, b = load_run(run_a), load_run(run_b)
     trials = build_trials(a, b, check_every, seed)
-    page_id = hashlib.sha256(json.dumps([a["spec_hash"], str(run_a), str(run_b), seed]).encode()).hexdigest()[:12]
+    page_input = [a["spec_hash"], str(run_a), str(run_b), seed]
+    if questions != "kn":   # the kn wording came first; its pages keep the ids they were sent out with
+        page_input.append(questions)
+    page_id = hashlib.sha256(json.dumps(page_input).encode()).hexdigest()[:12]
     out = Path(out_html); out.parent.mkdir(parents=True, exist_ok=True)
     page = [{"id": t["id"], "audio": [_data_uri(t["path1"]), _data_uri(t["path2"])]} for t in trials]
     out.write_text(PAGE.replace("__PAGE_ID__", page_id)
@@ -91,6 +94,7 @@ def write_listening_page(run_a, run_b, out_html, check_every: int = 6, seed: int
                    .replace("__TRIALS__", json.dumps(page).replace("</", "<\\/")), encoding="utf-8")
     key = out.with_suffix(".key.json")
     write_json(key, {"page_id": page_id, "run_a": str(run_a), "run_b": str(run_b), "spec_hash": a["spec_hash"],
+                     "questions": questions,
                      "trials": {t["id"]: {k: v for k, v in t.items() if k != "id"} for t in trials}})
     n_check = sum(t["kind"] == "check" for t in trials)
     log(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB, {len(trials)} trials, {n_check} checks); "

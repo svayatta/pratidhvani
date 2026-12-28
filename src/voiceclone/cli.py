@@ -317,6 +317,8 @@ def cmd_listen_page(a):
     from voiceclone.listen import write_listening_page
 
     if a.rate:
+        if a.questions:
+            sys.exit("--questions is for the A/B page; it has no effect with --rate")
         from voiceclone.rating import write_rating_page
 
         from voiceclone.rating import ANCHOR_EVERY
@@ -325,7 +327,7 @@ def cmd_listen_page(a):
         write_rating_page(a.run_a, a.run_b, a.out, a.max_sentences, every, a.seed, log=_log)
         return
     write_listening_page(a.run_a, a.run_b, a.out, 6 if a.check_every is None else a.check_every, a.seed, log=_log,
-                         questions=a.questions)
+                         questions=a.questions or "default")
 
 
 def cmd_closeness(a):
@@ -617,7 +619,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--rate", action="store_true",
                    help="rating mode: rate each take 1-5 against a real recording, with hidden real-vs-real anchors")
     p.add_argument("--max-sentences", type=int, default=8, help="rating mode: sentences per run (one take each)")
-    p.add_argument("--questions", default="default", choices=sorted(QUESTION_SETS),
+    p.add_argument("--questions", default=None, choices=sorted(QUESTION_SETS),
                    help="A/B mode: question wording; default names no speaker or dialect, "
                         "kn asks about him and northern Kannada, in English and Kannada")
 
