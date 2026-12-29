@@ -30,11 +30,12 @@ BRAHMIC_BLOCKS = (0x0900, 0x0980, 0x0A00, 0x0A80, 0x0B00, 0x0B80, 0x0C00, 0x0D00
 NUKTA_OFFSET = 0x3C
 # Letters with no Kannada letter at the same offset: Devanagari candra vowels, Tamil and
 # Malayalam ன and ழ, Malayalam chillu letters (consonant + virama), Bengali khanda ta,
-# Gurmukhi tippi (a nasal, like anusvara), Assamese ra and wa, Odia ya (ୟ) and wa
+# Gurmukhi tippi (a nasal, like anusvara) and rra (ੜ), Assamese ra and wa, Odia ya (ୟ) and wa
 EXCEPTIONS = {"\u090D": "ಎ", "\u0911": "ಒ", "\u0945": "ೆ", "\u0949": "ೊ",
               "\u0BA9": "ನ", "\u0D29": "ನ", "\u0BB4": "ೞ", "\u0D34": "ೞ",
               "\u0D7A": "ಣ್", "\u0D7B": "ನ್", "\u0D7C": "ರ್", "\u0D7D": "ಲ್", "\u0D7E": "ಳ್", "\u0D7F": "ಕ್",
-              "\u09CE": "ತ್", "\u0A70": "ಂ", "\u09F0": "ರ", "\u09F1": "ವ", "\u0B5F": "ಯ", "\u0B71": "ವ"}
+              "\u09CE": "ತ್", "\u0A70": "ಂ", "\u09F0": "ರ", "\u09F1": "ವ", "\u0B5F": "ಯ", "\u0B71": "ವ",
+              "\u0A5C": "ಡ"}  # Gurmukhi rra
 # Odia letters that share an offset with Kannada but are read differently: ଯ is said "ja",
 # except after a virama, where it is the ya-phala of words like ସତ୍ଯ.
 ODIA_YA = "\u0B2F"

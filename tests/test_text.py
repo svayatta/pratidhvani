@@ -130,3 +130,21 @@ def test_unsupported_script_gives_empty_not_garbage():
 ])
 def test_odia_letters(word, roman):
     assert translit(word) == roman
+
+
+@pytest.mark.parametrize("word, roman, count", [
+    ("ਘੋੜਾ", "ghoodaa", 2),
+    ("ਬੜਾ", "badaa", 2),
+    ("ਕੁੜੀ", "kudii", 2),
+    ("ਲੜਕਾ", "ladakaa", 3),
+    ("ਸੜਕ", "sadaka", 3),
+    ("ਪੜ੍ਹ", "padha", 2),
+])
+def test_gurmukhi_rra_is_kept(word, roman, count):
+    # ੜ (U+0A5C) has no decomposition and no Kannada twin, unlike the rra of the other scripts
+    assert translit(word) == roman
+    assert syllables(word) == count
+
+
+def test_gurmukhi_rra_matches_the_other_scripts():
+    assert translit("ਘੋੜਾ") == translit("घोड़ा") == translit("ঘোড়া") == translit("ଘୋଡ଼ା")
