@@ -103,7 +103,8 @@ def listening_results(key: dict, answer_files: list[dict], run_a, run_b) -> dict
         label = {"A": "B", "B": "A", "real": "real"}
     else:
         raise ValueError(f"the listening key is for {key['run_a']} vs {key['run_b']}, not these runs")
-    out = {"listeners": [], "questions": {}}
+    # keys written before question sets existed belong to pages with the kn wording
+    out = {"question_set": key.get("questions", "kn"), "listeners": [], "questions": {}}
     tally = {q: {"A": 0, "B": 0, "tie": 0} for q in ("voice", "natural")}
     for ans in answer_files:
         if ans.get("page_id") != key["page_id"]:
@@ -133,7 +134,11 @@ def listening_results(key: dict, answer_files: list[dict], run_a, run_b) -> dict
     return out
 
 
-QUESTION_TEXT = {"voice": "sounds more like him", "natural": "natural northern Kannada"}
+# What each listen.QUESTION_SETS wording asked, for the report
+QUESTION_TEXT = {
+    "default": {"voice": "sounds more like this speaker", "natural": "sounds more natural"},
+    "kn": {"voice": "sounds more like him", "natural": "natural northern Kannada"},
+}
 
 
 def format_report(a: dict, b: dict, metrics: dict, listening: dict | None = None) -> str:
@@ -146,9 +151,10 @@ def format_report(a: dict, b: dict, metrics: dict, listening: dict | None = None
         lines.append(f"{m:8s} {r['a']:7.3f} {r['b']:7.3f} {r['diff']:+8.3f}  [{r['ci'][0]:+.3f}, {r['ci'][1]:+.3f}]"
                      f"  {r['pairs']:5d}  {r['verdict']}")
     if listening:
+        text = QUESTION_TEXT[listening["question_set"]]
         for q, r in listening["questions"].items():
             rate = "?" if r["b_win_rate"] is None else f"{r['b_win_rate']:.0%}"
-            lines.append(f"listening, {QUESTION_TEXT[q]}: B won {r['B']} of {r['A'] + r['B']} ({rate}, "
+            lines.append(f"listening, {text[q]}: B won {r['B']} of {r['A'] + r['B']} ({rate}, "
                          f"95% {r['ci'][0]:.0%}-{r['ci'][1]:.0%}), {r['tie']} can't tell -> {r['verdict']}")
         for li in listening["listeners"]:
             lines.append(f"  listener {li['listener']}: picked the real recording "

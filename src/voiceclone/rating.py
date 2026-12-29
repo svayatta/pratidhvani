@@ -1,6 +1,6 @@
 """Listener ratings: how close is each clone take to the speaker, and where does it fall short?
 
-`listen-page` asks "which of two takes sounds more like him". The rating page
+`listen-page` asks "which of two takes sounds more like the speaker". The rating page
 asks each listener to rate one take at a time against a real recording of the
 speaker, 1-5, on voice, accent, naturalness and pacing, with a free-text
 "what sounds wrong". Takes from run A and run B are mixed in random order, so
